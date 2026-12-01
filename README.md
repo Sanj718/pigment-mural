@@ -17,9 +17,8 @@ Open `index.html` in a browser that has WebGL 2. No build, no server: it works s
 - **Expand:** fill the screen, or show the whole picture.
 - **i:** how it's built.
 
-It opens on four pictures drawn in code. To add your own set, put a `pictures/list.js` next to `index.html`, plus one
-`pictures/<id>.js` per picture; the page explains the format where it loads them. `pictures/` is git-ignored, so
-pictures you aren't allowed to share stay on your machine.
+The pictures are in `pictures/`: `list.js` names them (with a thumbnail each), and each `<id>.js` holds one full
+picture, loaded the first time it's chosen. Without `pictures/` the wall shows four pictures drawn in code instead.
 
 ## Use the wall in your own page
 
@@ -39,3 +38,8 @@ pictures you aren't allowed to share stay on your machine.
 
 `site/` shows a real web page as a wall of pigment that you can click, scroll and type in. It needs Python 3 and
 Chrome: run `python3 site/serve.py` and open http://localhost:8765/?url=https://example.com.
+
+## Credits
+
+The pictures are paintings by Henry Fong and artwork and frames from *Foundation*
+(Apple TV+). All credit to them; this is a fan tribute, made for fun.
