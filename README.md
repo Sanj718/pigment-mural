@@ -6,6 +6,19 @@ the series Foundation.
 
 ![Pigment Mural](preview.jpg)
 
+## TL;DR
+
+**The idea 🎨** The picture is made of 650,000 tiny dots of colour, like coloured sand. Every dot knows just one
+thing: its home spot in the picture.
+
+**How it moves 🌊** An invisible river swirls slowly over the wall and pushes the dots around, so the picture melts a
+little. Your mouse calms the river where it goes, and the dots go back home. New picture? The same dots fly over to
+their homes in the new one.
+
+**The tech 🛠️** The graphics card moves all the dots at once, 60 times a second, with tiny programs called shaders
+(WebGL 2, no libraries). Nothing is saved between frames: each frame, every dot starts at home and asks the river where
+to go.
+
 Live: https://sanjar.dev/tinkering/mural/ · How it works, without code: [how-it-works.html](how-it-works.html)
 
 ## Run it
