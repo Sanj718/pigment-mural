@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Pigment Site</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0b0a; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #go { position: fixed; top: 16px; left: 50%; transform: translateX(-50%); width: min(520px, calc(100vw - 32px)); display: flex; gap: 8px; }
+  #go input { flex: 1; min-width: 0; font: 15px/1 Georgia, serif; color: #f1e7cf; padding: 0 16px; height: 44px; border-radius: 999px;
+    background: rgba(13,11,10,.72); border: 1px solid rgba(232,220,192,.3); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+  #go input::placeholder { color: #a39880; }
+  #go input:focus-visible, #go button:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+  #go #back { color: #e8dcc0; background: rgba(13,11,10,.72); border: 1px solid rgba(232,220,192,.3); }
+  #go button { width: 44px; height: 44px; flex: none; border-radius: 50%; display: grid; place-items: center; cursor: pointer; color: #17110f; background: #e8dcc0; border: 0; }
+  #go svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #status { position: fixed; top: 72px; left: 0; right: 0; text-align: center; padding: 0 16px; pointer-events: none;
+    font: italic 14px/1.4 Georgia, serif; color: #f1e7cf; text-shadow: 0 1px 3px #000, 0 0 12px #000; }
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    font: 13px/1.3 Georgia, "Times New Roman", serif; color: #cdbfa3;
+    background: linear-gradient(to top, rgba(13,11,10,.85), rgba(13,11,10,0));
+  }
+  .bar button, .bar label {
+    font: inherit; color: #e8dcc0; background: rgba(232,220,192,.07); border: 1px solid rgba(232,220,192,.25);
+    width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; box-sizing: border-box;
+    background: rgba(13,11,10,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .bar button.on { background: #e8dcc0; color: #17110f; }
+  .bar [hidden] { display: none; }
+  .bar button:hover, .bar label:hover { border-color: #e8dcc0; }
+  .bar button:focus-visible, .bar label:focus-within { outline: 2px solid #d9a441; outline-offset: 2px; }
+  .bar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .hint {
+    position: fixed; top: 18px; left: 0; right: 0; text-align: center; padding: 0 16px;
+    font: italic 14px/1.4 Georgia, serif; color: #f1e7cf; text-shadow: 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000; transition: opacity 2s; pointer-events: none;
+  }
+  .hint.off { opacity: 0; }
+  .err { position: fixed; inset: 0; display: grid; place-items: center; color: #e8dcc0; font: 16px Georgia, serif; padding: 24px; text-align: center; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<form id="go">
+  <button type="button" id="back" title="Back" aria-label="Back"><svg viewBox="0 0 24 24"><path d="M19 12H5M11 6l-6 6 6 6"/></svg></button>
+  <input id="url" type="text" inputmode="url" autocomplete="off" spellcheck="false" placeholder="Web address, e.g. wikipedia.org" aria-label="Web address">
+  <button title="Paint this page" aria-label="Paint this page"><svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+</form>
+<div id="status" role="status"></div>
+<div class="bar">
+  <button id="zoom"></button>
+</div>
+
+<script src="pigment-wall.js"></script>
+<script>
+(() => {
+'use strict';
+
+// The wall itself (grains, flow, morphing, the view) is pigment-wall.js, shared with the mural. This page adds the live web page.
+const PAGE_W = 1280, PAGE_H = 800;                                    // the screen the hidden page is shown at
+const canvas = document.getElementById('c');
+const wall = pigmentWall(canvas, { area: PAGE_W * PAGE_H, morphSeconds: 5, flowTexture: !/noflow/.test(location.hash) });
+if (!wall) {
+  document.body.insertAdjacentHTML('beforeend', '<div class="err">This page needs WebGL 2.</div>');
+  return;
+}
+window.muralStats = wall.stats;
+
+// ---------- a live web page as the picture ----------
+// The local server keeps the real page open in a hidden Chrome. It sends a new picture whenever the page changes,
+// and takes clicks, scrolling and keys from the wall. A grain at rest shows the colour of the picture under it,
+// so a changed page only needs a new picture, not new grains: the page stays live inside the flowing pigment.
+const ICON = {
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+};
+function face(btn, icon, name) {
+  btn.innerHTML = `<svg viewBox="0 0 24 24">${ICON[icon]}</svg>`;
+  btn.title = name; btn.setAttribute('aria-label', name);
+}
+
+const form = document.getElementById('go'), field = document.getElementById('url'), statusEl = document.getElementById('status');
+let pageUrl = '', latest = null, liveScene = null, arriving = false, settle = 0;
+
+function openPage(address) {
+  let url = address.trim();
+  if (!url) return;
+  if (!/^https?:\/\//i.test(url)) url = 'https://' + url;
+  field.value = url;
+  statusEl.textContent = 'Opening…';
+  fetch('open?url=' + encodeURIComponent(url)).catch(() => {});
+}
+form.onsubmit = e => { e.preventDefault(); field.blur(); openPage(field.value); };
+
+function samePage(a, b) {
+  try { const A = new URL(a), B = new URL(b); return A.origin === B.origin && A.pathname === B.pathname && A.search === B.search; }
+  catch { return a === b; }
+}
+// grains leaving a page carry the colours it has now, not the ones it had when it arrived
+function recolour(scene) {
+  const data = scene.src.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, PAGE_W, PAGE_H).data;
+  for (let i = 0; i < wall.grains; i++) {
+    const x = Math.min(PAGE_W - 1, (scene.pos[i * 2] / scene.asp * .5 + .5) * PAGE_W | 0), y = Math.min(PAGE_H - 1, (.5 - scene.pos[i * 2 + 1] * .5) * PAGE_H | 0);
+    const o = (y * PAGE_W + x) * 4;
+    scene.col[i * 3] = data[o]; scene.col[i * 3 + 1] = data[o + 1]; scene.col[i * 3 + 2] = data[o + 2];
+  }
+}
+// a different page: new grains, and the wall morphs to it
+function newScene() {
+  if (liveScene) recolour(liveScene);
+  liveScene = wall.picture(latest);                                   // sampled at PAGE_W x PAGE_H: see the area option above
+  statusEl.textContent = '';
+  wall.show(liveScene, { instant: /still/.test(location.hash) });     // #still skips the morph, for checking
+}
+// the same page, changed: only the picture is replaced
+function refresh() {
+  liveScene.src.getContext('2d').drawImage(latest, 0, 0, PAGE_W, PAGE_H);
+  wall.repaint(liveScene);
+}
+async function watch() {
+  let seen = 0;
+  for (;;) {
+    try {
+      const r = await fetch('frame?after=' + seen);
+      if (r.status !== 200) continue;
+      seen = +r.headers.get('X-Frame');
+      const url = r.headers.get('X-Url') || '', picture = await createImageBitmap(await r.blob());
+      if (latest) latest.close();
+      latest = picture;
+      if (url.startsWith('about:')) continue;
+      if (!samePage(url, pageUrl) || (!liveScene && !arriving)) {     // wait a moment for the new page to draw itself, then morph
+        pageUrl = url;
+        if (document.activeElement !== field) field.value = url;
+        history.replaceState(null, '', '?url=' + encodeURIComponent(url) + location.hash);
+        arriving = true;
+        clearTimeout(settle);
+        settle = setTimeout(() => { arriving = false; newScene(); }, liveScene ? 900 : 1500);
+      } else if (!arriving) refresh();
+      await new Promise(done => setTimeout(done, 40));                // at most about 20 pictures a second
+    } catch {
+      statusEl.textContent = 'The local server is not answering. Start it with: python3 serve.py';
+      await new Promise(done => setTimeout(done, 2000));
+    }
+  }
+}
+watch();
+const first = new URLSearchParams(location.search).get('url');      // ?url=https://… opens that page straight away
+if (first) openPage(first);
+
+// ---- clicks, scrolling and keys go to the real page ----
+let outbox = [], sending = false;
+async function flush() {
+  if (sending || !outbox.length) return;
+  sending = true;
+  const batch = outbox; outbox = [];
+  try { await fetch('input', { method: 'POST', body: JSON.stringify(batch) }); } catch {}
+  sending = false;
+  flush();
+}
+function send(event) { outbox.push(event); flush(); }
+function pagePoint(e) {                                               // where on the page the pointer is, or null if it is off the wall
+  const [mx, my] = wall.point(e);
+  const x = (mx / wall.aspect * .5 + .5) * PAGE_W, y = (.5 - my * .5) * PAGE_H;
+  return x < 0 || y < 0 || x > PAGE_W || y > PAGE_H ? null : [Math.round(x), Math.round(y)];
+}
+let held = false, lastMove = 0;
+canvas.addEventListener('pointerdown', e => {
+  const at = pagePoint(e);
+  if (!at) return;
+  field.blur(); canvas.setPointerCapture(e.pointerId); held = true;
+  send({ t: 'mouse', k: 'mousePressed', x: at[0], y: at[1], down: true, clicks: Math.max(1, e.detail) });
+});
+canvas.addEventListener('pointerup', e => {
+  const at = pagePoint(e);
+  if (!held || !at) { held = false; return; }
+  held = false;
+  send({ t: 'mouse', k: 'mouseReleased', x: at[0], y: at[1] });
+});
+canvas.addEventListener('pointermove', e => {
+  const at = pagePoint(e), now = performance.now();
+  if (!at || now - lastMove < 33) return;
+  lastMove = now;
+  send({ t: 'mouse', k: 'mouseMoved', x: at[0], y: at[1], down: held });
+});
+canvas.addEventListener('wheel', e => {
+  e.preventDefault();
+  const at = pagePoint(e);
+  if (at) send({ t: 'wheel', x: at[0], y: at[1], dx: e.deltaX, dy: e.deltaY });
+}, { passive: false });
+function key(e, k) {
+  if (e.target === field || e.metaKey) return;                        // typing an address, or a shortcut meant for this browser
+  e.preventDefault();
+  const text = k === 'keyDown' && !e.ctrlKey ? (e.key.length === 1 ? e.key : e.key === 'Enter' ? '\r' : '') : '';
+  send({ t: 'key', k, key: e.key, code: e.code, vk: e.keyCode, text, mod: (e.altKey ? 1 : 0) | (e.ctrlKey ? 2 : 0) | (e.shiftKey ? 8 : 0) });
+}
+addEventListener('keydown', e => key(e, 'keyDown'));
+addEventListener('keyup', e => key(e, 'keyUp'));
+document.getElementById('back').onclick = () => send({ t: 'back' });
+
+const zoomBtn = document.getElementById('zoom');
+function showZoom() { face(zoomBtn, wall.whole ? 'expand' : 'shrink', wall.whole ? 'Fill the screen' : 'Show whole picture'); }
+zoomBtn.onclick = () => { wall.whole = !wall.whole; showZoom(); };
+showZoom();
+})();
+</script>
+</body>
+</html>

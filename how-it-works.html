@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- seo -->
+<title>How the pigment mural is built — Sanjar Sobirjonov</title>
+<meta name="description" content="How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.">
+<meta name="author" content="Sanjar Sobirjonov">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sanjar.dev/tinkering/mural/how-it-works.html">
+<meta property="og:site_name" content="Sanjar Sobirjonov">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://sanjar.dev/tinkering/mural/how-it-works.html">
+<meta property="og:title" content="How the pigment mural is built — Sanjar Sobirjonov">
+<meta property="og:description" content="How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.">
+<meta property="og:image" content="https://sanjar.dev/tinkering/mural/cover.jpg">
+<meta property="og:image:alt" content="Pigment Mural: a painting made of drifting grains of pigment">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@sobsanjar">
+<meta name="twitter:title" content="How the pigment mural is built — Sanjar Sobirjonov">
+<meta name="twitter:description" content="How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.">
+<meta name="twitter:image" content="https://sanjar.dev/tinkering/mural/cover.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "@id": "https://sanjar.dev/tinkering/mural/how-it-works.html#article", "headline": "How the pigment mural is built", "description": "How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.", "url": "https://sanjar.dev/tinkering/mural/how-it-works.html", "image": "https://sanjar.dev/tinkering/mural/cover.jpg", "datePublished": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "publisher": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "about": {"@id": "https://sanjar.dev/tinkering/mural/#work"}, "keywords": "WebGL 2, particles, curl noise, generative art, creative coding, shaders"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sanjar Sobirjonov", "item": "https://sanjar.dev/"}, {"@type": "ListItem", "position": 2, "name": "Tinkering", "item": "https://sanjar.dev/tinkering/"}, {"@type": "ListItem", "position": 3, "name": "Pigment Mural", "item": "https://sanjar.dev/tinkering/mural/"}, {"@type": "ListItem", "position": 4, "name": "How it is built", "item": "https://sanjar.dev/tinkering/mural/how-it-works.html"}]}]}</script>
+<!-- /seo -->
+<style>
+  :root { --bg: #0d0b0a; --panel: #17130f; --line: rgba(232,220,192,.18); --text: #d8ccb2; --strong: #f1e7cf; --gold: #d9a441; --dim: #a39880; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Georgia, "Times New Roman", serif; }
+  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 96px; }
+  h1 { font-size: 34px; line-height: 1.15; color: var(--strong); margin: 0 0 12px; font-weight: normal; }
+  h2 { font-size: 23px; color: var(--strong); margin: 56px 0 10px; font-weight: normal; }
+  h2 span { color: var(--gold); margin-right: 10px; }
+  p { margin: 0 0 14px; }
+  .lead { font-size: 19px; color: var(--strong); }
+  a { color: var(--gold); }
+  code { font: 14px/1.4 ui-monospace, Menlo, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; color: var(--strong); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; }
+  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 18px 0 8px; }
+  .demo canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #120e0d; touch-action: none; cursor: crosshair; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--strong); }
+  .controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+  .controls input[type=range] { width: 150px; accent-color: var(--gold); }
+  .controls input[type=checkbox] { accent-color: var(--gold); width: 16px; height: 16px; }
+  .controls button { font: inherit; color: var(--strong); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .controls button:hover { border-color: var(--strong); }
+  .note { font-size: 14px; color: var(--dim); margin: 0 0 14px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 14px; }
+  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--dim); font-weight: normal; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
+  td:first-child { color: var(--strong); white-space: nowrap; }
+  .try { color: var(--gold); }
+  .eg { border-left: 3px solid var(--gold); background: var(--panel); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 14px; }
+  .eg b { color: var(--strong); }
+  @media (max-width: 520px) { td:first-child { white-space: normal; } }
+</style>
+</head>
+<body>
+<main>
+<h1>How the pigment mural is built</h1>
+<p class="lead">The wall is not a video. It is a picture made of 650,000 tiny dots of colour, and the computer moves every dot a little, sixty times a second.</p>
+<p>It is a fan re-creation of the Mural of Souls from the series <i>Foundation</i>: a wall of living pigment that slowly falls apart unless someone tends it.</p>
+<p>That is the whole trick. The rest of this page takes it apart into six small ideas. Each one starts with something you already know from everyday life, then says how the mural does the same thing. You do not need to know anything about programming.<span id="back"> <a href="index.html">Open the mural</a>.</span></p>
+<p>Below is a small working copy of the wall with 14,000 dots instead of 650,000. Each idea tells you what to try on it.</p>
+
+<div class="demo">
+  <canvas id="demo" width="720" height="360"></canvas>
+  <div class="controls">
+    <label>Looseness <input id="loose" type="range" min="0" max="1" step="0.01" value="0.3"></label>
+    <label><input id="pic" type="checkbox" checked> Colour from the picture</label>
+    <button id="morph">Change to the other picture</button>
+  </div>
+</div>
+<p class="note">Move the pointer over it to "tend" the wall, the same as in the mural.</p>
+
+<h2><span>1</span>A picture becomes grains</h2>
+<div class="eg"><b>Think of a mosaic.</b> Stand close and you see small coloured tiles. Step back and you see a face. Nobody painted the face; it appears because each tile has the right colour in the right place.</div>
+<p>The mural is a mosaic with very small tiles. We call each one a <b>grain</b>, like a grain of coloured sand. The computer takes a painting, picks 650,000 spots on it, and puts one grain on each spot. Each grain copies the colour of the painting right under it.</p>
+<p>Use the slider to see how many grains it takes before a picture appears:</p>
+<div class="demo">
+  <canvas id="mini" width="720" height="240"></canvas>
+  <div class="controls">
+    <label>Grains <input id="count" type="range" min="0" max="1" step="0.01" value="0.25"></label>
+    <span id="countText"></span>
+  </div>
+</div>
+<p>Every grain remembers just two things: its <b>home</b> (the spot it belongs to) and its <b>colour</b>.</p>
+<div class="eg"><b>Why not put the grains in neat rows?</b> Plant trees in perfect rows and you get an orchard: your eye sees the rows. Throw seeds from a plane and you get clumps and bare patches. The mural does something in between, like a teacher who gives each child one floor tile and says "stand anywhere on your own tile". Nobody is in a row, and nobody is crowded.</div>
+<p>Each grain's colour is also made a touch lighter or darker than the painting, the way real ground pigment is never perfectly even. That is what makes it look like mineral and not like a print.</p>
+
+<h2><span>2</span>Why the grains drift</h2>
+<div class="eg"><b>Think of leaves on a slow river.</b> Each leaf goes where the water under it goes. Two leaves side by side travel together. No leaf decides anything; the water does.</div>
+<p>The mural has an invisible river like that, spread over the whole wall, full of slow swirls. Every grain is pushed by the swirl it sits in. Because neighbours feel almost the same push, colours stretch into long marbled ribbons, as they do in the show.</p>
+<div class="eg"><b>Think of stirring milk into coffee.</b> The milk stretches into ribbons but the cup never gets a dry spot or a pile. The mural's swirls are made the same way: they turn the grains around each other without ever squeezing them together or leaving a hole. (The technical name is "curl noise".)</div>
+<p>Here is the part people find surprising. The computer does <b>not</b> keep track of where each grain is. It only remembers each grain's home. Sixty times a second it asks the same question again for every grain: "starting from home, where does the river carry you right now?"</p>
+<div class="eg"><b>Think of a clock.</b> A clock hand does not remember where it was a second ago. If you know the time, you know where the hand is. The wall works like that: tell it the time and it knows where all 650,000 grains are. Nothing to store, nothing to go wrong.</div>
+<p>To keep this fast, the river is drawn once per moment as a small map, like the wind map on a weather forecast. Each grain just reads the wind where it stands.</p>
+<p class="try">Try: drag Looseness from left to right in the first demo. At the left the grains sit at home. At the right the river takes over and the picture marbles.</p>
+
+<h2><span>3</span>Why the lines stay sharp</h2>
+<p>There is a problem with idea 2. If every grain carries its own colour and the grains wander, a red grain soon ends up in the blue area. Every outline goes fuzzy and the picture looks smeared.</p>
+<div class="eg"><b>Think of a slide projector shining on a crowd.</b> The people shuffle about, but the picture on them does not move, because it comes from the projector. Whoever stands where the red stripe falls looks red.</div>
+<p>The mural does exactly this while it is at rest. A grain does not show its own colour. It shows the colour the painting has <b>at the spot where the grain is right now</b>. So you can see the pigment crawling, yet a line in the painting stays exactly where the painter put it.</p>
+<p>When the wall falls apart, or changes to another painting, the projector is switched off and each grain shows the colour it carries. That is when the picture is meant to smear.</p>
+<p class="try">Try: set Looseness to about the middle, then untick "Colour from the picture". The edges go ragged. Tick it again and they snap back, while the grains keep moving.</p>
+
+<h2><span>4</span>Falling apart, and the hand that mends it</h2>
+<p>In the show the mural slowly decays, and attendants keep it alive by tending it. The page needs to know how "fallen apart" each part of the wall is.</p>
+<div class="eg"><b>Think of a garden.</b> Leave it alone and it grows wild. Wherever the gardener works, it is tidy for a while, then slowly grows wild again. To keep track you could draw a rough map of the garden and shade the wild corners dark.</div>
+<p>The page keeps a map like that: a coarse grid of about 30,000 squares laid over the wall. Each square holds one number from 0 to 1. Zero means "just tended, perfectly still". One means "completely fallen apart". A grain looks at the square it is in, and that number decides how hard the river pushes it.</p>
+<p>Your pointer is the gardener. Where it passes, the numbers go down and the pigment tightens. When you move away, they creep back up.</p>
+<div class="eg"><b>Why is the wall never completely still?</b> Because the numbers do not settle at zero. They settle at 0.3: readable, but still breathing. Like a pond that is calm but never a mirror.</div>
+<p class="try">Try: push Looseness high, then move the pointer over the first demo. The patch under it sharpens, then slowly loosens again.</p>
+
+<h2><span>5</span>Changing to another painting</h2>
+<div class="eg"><b>Think of a stadium card show.</b> Thousands of people hold coloured cards and together make a picture. To show a different picture, nobody new comes in. The same people move to new seats.</div>
+<p>The mural changes paintings the same way. No grain is added or removed. Every grain has a home in the old painting and a second home in the new one, and it travels from one to the other.</p>
+<div class="eg"><b>Who goes where?</b> Imagine both crowds lined up from left to right, and person number 5,000 in the first line swaps with number 5,000 in the second. Everyone ends up walking a short distance instead of crossing the whole stadium. The mural lines its grains up left to right for the same reason.</div>
+<p>If all the grains set off together in straight lines it would look like a cheap fade. Four small touches make it look like pigment:</p>
+<table>
+  <tr><td>Not all at once</td><td>Each grain leaves at its own moment, like birds lifting off a field in groups. The old picture dissolves in drifts.</td></tr>
+  <tr><td>Gentle start and stop</td><td>Each grain moves like a lift: slow away, quicker in the middle, slow to arrive.</td></tr>
+  <tr><td>A wandering path</td><td>Mid-way, each grain swerves a little and is carried by the river, like a leaf blown across a road.</td></tr>
+  <tr><td>The wall changes shape</td><td>A tall painting and a wide one need different frames. The frame slides from one shape to the other while the grains travel.</td></tr>
+</table>
+<p class="try">Try: press "Change to the other picture" under the first demo.</p>
+
+<h2><span>6</span>Drawing it, and looking around</h2>
+<div class="eg"><b>Think of a bead.</b> A dot on a screen is really a tiny square. To make it look like a grain of pigment, the corners are trimmed off and one side is shaded slightly darker, so it reads as a small round bead catching the light.</div>
+<p>Grain size follows grain spacing. With fewer grains, each one is drawn bigger, so the wall is always covered: fewer, larger tiles in the same mosaic.</p>
+<p>The stone wall behind the grains is not a photograph either. It is drawn from the same kind of smooth randomness as the river, the way marble gets its veins.</p>
+<div class="eg"><b>Looking around.</b> Fitted view shows the whole painting. Filled view blows it up to cover your screen, so some of it runs off the edges. Then it is like looking through a window: lean left and you see more of what is on the left. Your pointer is the lean, and the view follows it slowly, like a camera on a smooth arm, never with a jerk.</div>
+
+<h2>Why does this need a "graphics card"?</h2>
+<div class="eg"><b>Think of one teacher and a thousand pupils.</b> The teacher could work out every pupil's sum, one after another. Or every pupil could do their own sum at the same moment. The second way is a thousand times quicker.</div>
+<p>The main brain of a computer is the teacher: clever, but it does one thing at a time. The graphics card is the classroom: thousands of simple workers doing the same small sum together. "Where is this grain now, and what colour is it?" is a small sum, so the graphics card answers it for all 650,000 grains in about three thousandths of a second.</p>
+
+<h2>A few words you may meet</h2>
+<table>
+  <tr><th>Word</th><th>Plain meaning</th></tr>
+  <tr><td>Pixel</td><td>One of the tiny lights that make up your screen.</td></tr>
+  <tr><td>Grain</td><td>One dot of colour on the wall. The mural's mosaic tile.</td></tr>
+  <tr><td>Frame</td><td>One still picture. Sixty of them a second look like movement, as in a flip book.</td></tr>
+  <tr><td>Noise</td><td>Smooth randomness, like rolling hills or clouds. It is what the river and the stone are made from.</td></tr>
+  <tr><td>Shader</td><td>The small recipe every worker in the graphics card follows.</td></tr>
+  <tr><td>Texture</td><td>A picture handed to the graphics card to look things up in. The projector's slide.</td></tr>
+</table>
+
+<h2>The numbers</h2>
+<table>
+  <tr><th>Setting</th><th>Value</th></tr>
+  <tr><td>Grains</td><td>650,000 on a computer, 200,000 on a phone</td></tr>
+  <tr><td>Looseness map</td><td>256 × 116 squares</td></tr>
+  <tr><td>Resting looseness</td><td>0.3</td></tr>
+  <tr><td>Time to mend after a collapse</td><td>About 18 seconds</td></tr>
+  <tr><td>Changing paintings</td><td>12 seconds; each grain's own trip takes just over half of that</td></tr>
+  <tr><td>River map</td><td>576 × 320 squares, redrawn every frame</td></tr>
+</table>
+<p class="note">The demos on this page are simplified copies with made-up pictures. The ideas are the same; the real page does them on the graphics card.</p>
+<p class="note">This is a fan project inspired by the Mural of Souls in <i>Foundation</i> (Apple TV+). It is not affiliated with or endorsed by Apple or the makers of the show.</p>
+</main>
+
+<script>
+(() => {
+'use strict';
+if (/embed/.test(location.hash)) {                                  // shown inside the mural: no link back, room for the close button, Esc closes
+  document.getElementById('back').remove(); document.querySelector('h1').style.paddingRight = '48px';
+  addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('close-how', '*'); });
+}
+const cv = document.getElementById('demo'), g = cv.getContext('2d');
+const W = cv.width, H = cv.height, N = 14000;
+
+// ---- two made-up pictures with hard outlines ----
+function picture(draw) {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  draw(c.getContext('2d'));
+  return c.getContext('2d').getImageData(0, 0, W, H).data;
+}
+const picA = picture(c => {
+  c.fillStyle = '#1c2a5e'; c.fillRect(0, 0, W, H);
+  for (let i = 0; i < 24; i++) {                                     // rays
+    const a = i / 24 * Math.PI * 2;
+    c.fillStyle = i % 2 ? '#a5342c' : '#d9a441';
+    c.beginPath(); c.moveTo(W / 2, H / 2);
+    c.lineTo(W / 2 + Math.cos(a - .09) * 600, H / 2 + Math.sin(a - .09) * 600);
+    c.lineTo(W / 2 + Math.cos(a + .09) * 600, H / 2 + Math.sin(a + .09) * 600); c.fill();
+  }
+  [[120, '#1f8a86'], [92, '#e8dcc0'], [70, '#d9a441']].forEach(([r, col]) => { c.fillStyle = col; c.beginPath(); c.arc(W / 2, H / 2, r, 0, 7); c.fill(); });
+});
+const picB = picture(c => {
+  c.fillStyle = '#e8dcc0'; c.fillRect(0, 0, W, H);
+  const cols = ['#a5342c', '#1f8a86', '#d9a441', '#2f4fa8'];
+  for (let i = 0; i < 12; i++) { c.fillStyle = cols[i % 4]; c.fillRect(i * 60, 0, 30, H); }
+  c.fillStyle = '#17110f'; c.fillRect(0, 150, W, 60);
+  c.fillStyle = '#d9a441'; c.fillRect(0, 168, W, 24);
+});
+const pixel = (pic, x, y) => (Math.max(0, Math.min(H - 1, y | 0)) * W + Math.max(0, Math.min(W - 1, x | 0))) * 4;
+
+// ---- step 1: jittered grid, sorted left to right ----
+function sample(pic) {
+  const cols = Math.round(Math.sqrt(N * W / H)), rows = Math.ceil(N / cols), list = [];
+  for (let i = 0; i < N; i++) {
+    const x = (i % cols + Math.random()) / cols * W, y = (((i / cols) | 0) + Math.random()) / rows * H, o = pixel(pic, x, y);
+    const v = 0.9 + Math.random() * 0.2;
+    list.push({ x, y, r: pic[o] * v, g: pic[o + 1] * v, b: pic[o + 2] * v, key: x + (Math.random() - .5) * 60 });
+  }
+  return list.sort((a, b) => a.key - b.key);
+}
+let from = sample(picA), to = from, picFrom = picA, picTo = picA, showing = 'A';
+const seed = Float32Array.from({ length: N }, Math.random);
+
+// ---- step 2: a smooth noise, and its curl ----
+const perm = Float32Array.from({ length: 4096 }, Math.random);
+function noise(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  let fx = x - xi, fy = y - yi, fz = z - zi;
+  fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); fz = fz * fz * (3 - 2 * fz);
+  const at = (a, b, c) => perm[((a * 73 + b * 151 + c * 331) % 4096 + 4096) % 4096];
+  const lerp = (a, b, t) => a + (b - a) * t;
+  return lerp(
+    lerp(lerp(at(xi, yi, zi), at(xi + 1, yi, zi), fx), lerp(at(xi, yi + 1, zi), at(xi + 1, yi + 1, zi), fx), fy),
+    lerp(lerp(at(xi, yi, zi + 1), at(xi + 1, yi, zi + 1), fx), lerp(at(xi, yi + 1, zi + 1), at(xi + 1, yi + 1, zi + 1), fx), fy), fz);
+}
+function curl(x, y, t) {                                             // swirls that never squeeze grains together
+  const s = 1 / 110, e = 0.01, n0 = noise(x * s, y * s, t);
+  return [(noise(x * s, y * s + e, t) - n0) / e, (n0 - noise(x * s + e, y * s, t)) / e];
+}
+
+// ---- step 4: decay map ----
+const DW = 48, DH = 24, decay = new Float32Array(DW * DH).fill(0.3);
+let pointer = null;
+cv.addEventListener('pointermove', e => { const r = cv.getBoundingClientRect(); pointer = [(e.clientX - r.left) / r.width * DW, (e.clientY - r.top) / r.height * DH]; });
+cv.addEventListener('pointerleave', () => pointer = null);
+
+const looseEl = document.getElementById('loose'), picEl = document.getElementById('pic');
+let morph = 1;
+document.getElementById('morph').onclick = () => {
+  if (morph < 1) return;
+  from = to; picFrom = picTo;
+  showing = showing === 'A' ? 'B' : 'A';
+  picTo = showing === 'A' ? picA : picB; to = sample(picTo);
+  morph = 0;
+};
+
+// ---- idea 1: the same picture with more or fewer grains ----
+const mini = document.getElementById('mini'), mg = mini.getContext('2d'), countEl = document.getElementById('count'), countText = document.getElementById('countText');
+function drawMini() {
+  const n = Math.round(40 * Math.pow(500, +countEl.value)), w = mini.width, h = mini.height;   // 40 to 20,000
+  const cols = Math.max(1, Math.round(Math.sqrt(n * w / h))), rows = Math.ceil(n / cols), size = Math.min(w / cols, h / rows);
+  let a = 7; const rnd = () => (a = (a * 16807) % 2147483647) / 2147483647;                    // the same scatter every time
+  mg.fillStyle = '#120e0d'; mg.fillRect(0, 0, w, h);
+  for (let i = 0; i < cols * rows; i++) {
+    const x = (i % cols + rnd()) / cols * w, y = (((i / cols) | 0) + rnd()) / rows * h, o = pixel(picA, x / w * W, y / h * H), v = 0.9 + rnd() * 0.2;
+    mg.fillStyle = `rgb(${picA[o] * v | 0},${picA[o + 1] * v | 0},${picA[o + 2] * v | 0})`;
+    mg.beginPath(); mg.arc(x, y, size * 0.62, 0, 7); mg.fill();
+  }
+  countText.textContent = (cols * rows).toLocaleString('en') + ' grains';
+}
+countEl.oninput = drawMini; drawMini();
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000 * 0.12, rest = +looseEl.value;
+  last = now;
+  if (morph < 1) morph = Math.min(1, morph + dt / 6);
+
+  for (let i = 0; i < decay.length; i++) {                           // every cell drifts to the resting value
+    const d = decay[i];
+    decay[i] = d < rest ? Math.min(rest, d + dt * 0.12) : Math.max(rest, d - dt * 0.4);
+    if (pointer) {
+      const k = Math.hypot(i % DW - pointer[0], ((i / DW) | 0) - pointer[1]) / 6;
+      if (k < 1) decay[i] = Math.max(0, decay[i] - (1 - k * k) * dt * 5);
+    }
+  }
+
+  g.fillStyle = '#120e0d'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < N; i++) {
+    const a = from[i], b = to[i], s = seed[i];
+    // step 5: own departure time, eased journey, wander
+    const x = Math.max(0, Math.min(1, (morph - (0.6 * noise(a.x / 160, a.y / 160, 7) + 0.4 * s) * 0.45) / 0.55));
+    const m = x * x * x * (x * (x * 6 - 15) + 10), fly = Math.sin(Math.PI * m) ** 2;
+    const ang = s * 6.283 + t * 4 * (s - .5);
+    let px = a.x + (b.x - a.x) * m + Math.cos(ang) * fly * (20 + 60 * s);
+    let py = a.y + (b.y - a.y) * m + Math.sin(ang) * fly * (20 + 60 * s);
+    const d = decay[Math.max(0, Math.min(DH - 1, (py / H * DH) | 0)) * DW + Math.max(0, Math.min(DW - 1, (px / W * DW) | 0))];
+    // step 2: a short walk through the flow field
+    const amp = d * d * 26 + fly * 30;
+    for (let k = 0; k < 3; k++) { const c = curl(px, py, t); px += c[0] * amp / 3; py += c[1] * amp / 3; }
+    // step 3: colour from the picture where the grain is, or the colour it carries
+    let r, gg, bl;
+    if (picEl.checked && fly < 0.05) {
+      const o = pixel(m < 0.5 ? picFrom : picTo, px, py), v = 0.88 + 0.24 * s;
+      r = (m < 0.5 ? picFrom : picTo)[o] * v; gg = (m < 0.5 ? picFrom : picTo)[o + 1] * v; bl = (m < 0.5 ? picFrom : picTo)[o + 2] * v;
+    } else { r = a.r + (b.r - a.r) * m; gg = a.g + (b.g - a.g) * m; bl = a.b + (b.b - a.b) * m; }
+    g.fillStyle = `rgb(${r | 0},${gg | 0},${bl | 0})`;
+    g.fillRect(px - 2, py - 2, 4.4, 4.4);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

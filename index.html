@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- seo -->
+<title>Pigment Mural — interactive WebGL art by Sanjar Sobirjonov</title>
+<meta name="description" content="An interactive WebGL 2 pigment mural: 650,000 drifting grains of colour inspired by the Mural of Souls from Foundation. Move the pointer to tend the wall.">
+<meta name="author" content="Sanjar Sobirjonov">
+<meta name="robots" content="index, follow, max-image-preview:large">
+<link rel="canonical" href="https://sanjar.dev/tinkering/mural/">
+<meta property="og:site_name" content="Sanjar Sobirjonov">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://sanjar.dev/tinkering/mural/">
+<meta property="og:title" content="Pigment Mural — interactive WebGL art by Sanjar Sobirjonov">
+<meta property="og:description" content="An interactive WebGL 2 pigment mural: 650,000 drifting grains of colour inspired by the Mural of Souls from Foundation. Move the pointer to tend the wall.">
+<meta property="og:image" content="https://sanjar.dev/tinkering/mural/cover.jpg">
+<meta property="og:image:alt" content="Pigment Mural: a painting made of drifting grains of pigment">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:creator" content="@sobsanjar">
+<meta name="twitter:title" content="Pigment Mural — interactive WebGL art by Sanjar Sobirjonov">
+<meta name="twitter:description" content="An interactive WebGL 2 pigment mural: 650,000 drifting grains of colour inspired by the Mural of Souls from Foundation. Move the pointer to tend the wall.">
+<meta name="twitter:image" content="https://sanjar.dev/tinkering/mural/cover.jpg">
+<script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "CreativeWork", "@id": "https://sanjar.dev/tinkering/mural/#work", "name": "Pigment Mural", "url": "https://sanjar.dev/tinkering/mural/", "image": "https://sanjar.dev/tinkering/mural/cover.jpg", "description": "An interactive WebGL 2 pigment mural: 650,000 drifting grains of colour inspired by the Mural of Souls from Foundation. Move the pointer to tend the wall.", "dateCreated": "2026-12-01", "datePublished": "2026-12-01", "genre": "Interactive art", "creator": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "keywords": "WebGL 2, generative art, creative coding, particles, curl noise, Foundation, Mural of Souls", "subjectOf": {"@type": "Article", "name": "How the pigment mural is built", "url": "https://sanjar.dev/tinkering/mural/how-it-works.html"}}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sanjar Sobirjonov", "item": "https://sanjar.dev/"}, {"@type": "ListItem", "position": 2, "name": "Tinkering", "item": "https://sanjar.dev/tinkering/"}, {"@type": "ListItem", "position": 3, "name": "Pigment Mural", "item": "https://sanjar.dev/tinkering/mural/"}]}]}</script>
+<!-- /seo -->
+<style>
+  html, body { margin: 0; height: 100%; background: #0d0b0a; overflow: hidden; }
+  #c { position: fixed; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: crosshair; }
+  #picker { position: fixed; left: 0; right: 0; bottom: calc(72px + env(safe-area-inset-bottom)); max-height: 46vh; overflow-y: auto;
+    display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; padding: 14px 16px;
+    background: rgba(13,11,10,.92); border-top: 1px solid rgba(232,220,192,.25); }
+  #picker[hidden] { display: none; }
+  #how { position: fixed; inset: 0; z-index: 30; background: rgba(6,5,4,.72); display: flex; align-items: center; justify-content: center; padding: 20px; }
+  #how[hidden] { display: none; }
+  #howBox { position: relative; width: min(820px, 100%); height: min(92vh, 100%); background: #0d0b0a; border: 1px solid rgba(232,220,192,.22); border-radius: 12px; overflow: hidden; box-shadow: 0 24px 80px rgba(0,0,0,.6); }
+  #howFrame { width: 100%; height: 100%; border: 0; display: block; }
+  #howClose { position: absolute; top: 10px; right: 14px; width: 36px; height: 36px; border-radius: 50%; border: 1px solid rgba(232,220,192,.3); background: rgba(13,11,10,.85); color: #e8dcc0; cursor: pointer; display: grid; place-items: center; padding: 0; }
+  #howClose svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+  #howClose:hover { border-color: #e8dcc0; }
+  @media (max-width: 600px) { #how { padding: 0; } #howBox { height: 100%; border-radius: 0; border: 0; } }
+  #picker button { display: flex; flex-direction: column; gap: 6px; align-items: center; padding: 4px 4px 6px; cursor: pointer; max-width: 100%;
+    font: 12px/1.2 Georgia, serif; color: #cdbfa3; background: none; border: 2px solid transparent; border-radius: 6px; }
+  #picker button:hover { border-color: rgba(232,220,192,.4); }
+  #picker button.on { border-color: #d9a441; color: #e8dcc0; }
+  #picker button:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+  #picker img { height: 84px; max-width: 100%; border-radius: 3px; display: block; }
+  .bar {
+    position: fixed; left: 0; right: 0; bottom: 0; padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
+    font: 13px/1.3 Georgia, "Times New Roman", serif; color: #cdbfa3;
+    background: linear-gradient(to top, rgba(13,11,10,.85), rgba(13,11,10,0));
+  }
+  .bar button, .bar label, .bar a {
+    font: inherit; color: #e8dcc0; background: rgba(232,220,192,.07); border: 1px solid rgba(232,220,192,.25);
+    width: 44px; height: 44px; padding: 0; border-radius: 50%; cursor: pointer; display: grid; place-items: center; box-sizing: border-box;
+    background: rgba(13,11,10,.6); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  }
+  .bar svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .bar button.on { background: #e8dcc0; color: #17110f; }
+  .bar [hidden] { display: none; }
+  .bar button:hover, .bar label:hover, .bar a:hover { border-color: #e8dcc0; }
+  .bar button:focus-visible, .bar label:focus-within, .bar a:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+  .bar input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  .hint {
+    position: fixed; top: 18px; left: 0; right: 0; text-align: center; padding: 0 16px;
+    font: italic 14px/1.4 Georgia, serif; color: #f1e7cf; text-shadow: 0 1px 3px #000, 0 0 12px #000, 0 0 24px #000; transition: opacity 2s; pointer-events: none;
+  }
+  .hint.off { opacity: 0; }
+  .err { position: fixed; inset: 0; display: grid; place-items: center; color: #e8dcc0; font: 16px Georgia, serif; padding: 24px; text-align: center; }
+  .step { position: fixed; top: 50%; z-index: 10; width: 48px; height: 48px; margin-top: -24px; padding: 0; border-radius: 50%; cursor: pointer;
+    display: grid; place-items: center; color: #e8dcc0; background: rgba(13,11,10,.6); border: 1px solid rgba(232,220,192,.25);
+    backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); transition: border-color .2s, background .2s; }
+  .step:hover { border-color: #e8dcc0; background: rgba(13,11,10,.8); }
+  .step:focus-visible { outline: 2px solid #d9a441; outline-offset: 2px; }
+  .step svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  #prev { left: 16px; } #next { right: 16px; }
+  @media (max-width: 600px) { .step { width: 40px; height: 40px; margin-top: -20px; } #prev { left: 8px; } #next { right: 8px; } }
+  .sr { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+</style>
+</head>
+<body>
+<canvas id="c" role="img" aria-label="Pigment Mural: a painting made of 650,000 drifting grains of pigment"></canvas>
+<div id="about" class="sr">
+  <h1>Pigment Mural</h1>
+  <p>An interactive mural by Sanjar Sobirjonov, made with WebGL 2 and no libraries. A painting is turned into 650,000 grains of pigment that drift on a slow, swirling flow, so the picture marbles and falls apart unless you tend it: move the pointer over the wall and the grains settle back into place. It is a fan re-creation of the Mural of Souls from the series Foundation.</p>
+  <p><a href="how-it-works.html">How the pigment mural is built</a> · <a href="../">More tinkering</a> · <a href="../../">Sanjar Sobirjonov</a></p>
+</div>
+<noscript><p style="color:#e8dcc0;font:16px Georgia,serif;padding:24px">The Pigment Mural needs JavaScript and WebGL 2. Read <a href="how-it-works.html" style="color:#d9a441">how it is built</a>.</p></noscript>
+<button id="prev" class="step" type="button" title="Previous picture (←)" aria-label="Previous picture"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+<button id="next" class="step" type="button" title="Next picture (→)" aria-label="Next picture"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
+<div id="picker" hidden></div>
+<div id="how" hidden role="dialog" aria-modal="true" aria-label="How the pigment mural is built">
+  <div id="howBox">
+    <button id="howClose" type="button" title="Close" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+    <iframe id="howFrame" title="How the pigment mural is built"></iframe>
+  </div>
+</div>
+<div class="bar">
+  <button id="pick"></button>
+  <button id="zoom"></button>
+  <label title="Use your own image" aria-label="Use your own image"><svg viewBox="0 0 24 24"><path d="M12 16V4M7 9l5-5 5 5M4 20h16"/></svg><input id="file" type="file" accept="image/*"></label>
+  <button id="info" type="button" title="How it is built" aria-label="How it is built" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg></button>
+</div>
+
+<script src="pigment-wall.js"></script>
+<!-- Optional: pictures/list.js (and a pictures/<id>.js per picture) adds your own set. Without it the wall shows the
+     pictures drawn in the script below, and you can drop in any image. -->
+<script src="pictures/list.js" onerror="void 0"></script>
+<script>
+(() => {
+'use strict';
+
+// The wall itself (grains, flow, morphing, the view) is pigment-wall.js. This page adds the pictures and the buttons.
+// For checking: #bench times the frames into window.muralStats, #noflow works the flow out the old way.
+const wall = pigmentWall(document.getElementById('c'), { bench: /bench/.test(location.hash), flowTexture: !/noflow/.test(location.hash) });
+if (!wall) {
+  document.body.insertAdjacentHTML('beforeend', '<div class="err">This page needs WebGL 2.</div>');
+  return;
+}
+const stats = window.muralStats = wall.stats;
+
+// ---------- the pictures ----------
+// pictures/list.js, when there is one, is small (names and thumbnails); a full picture is fetched the first time it is
+// chosen, from its own file in pictures/, which hands it over by calling MURAL_PICTURE.
+// Without a list the wall shows these, drawn here in the mural's pigments: gold, red, teal, cream and night blue.
+function drawnPictures() {
+  const W = 1280, H = 800, gold = '#d9a441', red = '#a5342c', teal = '#1f8a86', cream = '#e8dcc0', night = '#1c2a5e', ink = '#17110f';
+  function paint(id, name, draw) {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    draw(c.getContext('2d'));
+    const small = document.createElement('canvas'); small.width = Math.round(84 * W / H); small.height = 84;
+    small.getContext('2d').drawImage(c, 0, 0, small.width, small.height);
+    return { id, name, label: 'Drawn in code', thumb: small.toDataURL('image/jpeg', 0.8), pic: wall.picture(c) };
+  }
+  const disc = (g, x, y, r, col) => { g.fillStyle = col; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  return [
+    paint('sunburst', 'Sunburst', g => {
+      g.fillStyle = night; g.fillRect(0, 0, W, H);
+      for (let i = 0; i < 32; i++) {
+        const a = i / 32 * Math.PI * 2;
+        g.fillStyle = i % 2 ? red : gold; g.beginPath(); g.moveTo(W / 2, H / 2);
+        g.lineTo(W / 2 + Math.cos(a - .07) * 1200, H / 2 + Math.sin(a - .07) * 1200);
+        g.lineTo(W / 2 + Math.cos(a + .07) * 1200, H / 2 + Math.sin(a + .07) * 1200); g.fill();
+      }
+      [[230, teal], [180, cream], [140, gold], [70, red]].forEach(([r, col]) => disc(g, W / 2, H / 2, r, col));
+    }),
+    paint('three-moons', 'Three moons', g => {
+      const sky = g.createLinearGradient(0, 0, 0, H); sky.addColorStop(0, night); sky.addColorStop(1, teal);
+      g.fillStyle = sky; g.fillRect(0, 0, W, H);
+      [[300, 300, 120], [640, 220, 160], [980, 300, 120]].forEach(([x, y, r]) => {
+        disc(g, x, y, r + 26, gold); disc(g, x, y, r, cream); disc(g, x + r * .35, y - r * .1, r * .8, night);
+      });
+      g.fillStyle = ink; g.beginPath(); g.moveTo(0, H);
+      for (let x = 0; x <= W; x += 40) g.lineTo(x, 620 + Math.sin(x / 90) * 40 + Math.sin(x / 31) * 14);
+      g.lineTo(W, H); g.fill();
+    }),
+    paint('waves', 'Waves', g => {
+      g.fillStyle = ink; g.fillRect(0, 0, W, H);
+      const cols = [red, gold, cream, teal, night, gold, red, teal];
+      for (let row = 0; row < 14; row++) {
+        g.strokeStyle = cols[row % cols.length]; g.lineWidth = 26; g.beginPath();
+        for (let x = -20; x <= W + 20; x += 10) g.lineTo(x, 40 + row * 56 + Math.sin(x / 70 + row * .8) * 22);
+        g.stroke();
+      }
+    }),
+    paint('bands', 'Bands', g => {
+      g.fillStyle = cream; g.fillRect(0, 0, W, H);
+      [red, teal, gold, night].forEach((col, i) => { g.fillStyle = col; for (let x = i * 80; x < W; x += 320) g.fillRect(x, 0, 44, H); });
+      g.fillStyle = ink; g.fillRect(0, 330, W, 140);
+      g.fillStyle = gold; g.fillRect(0, 375, W, 50);
+    }),
+  ];
+}
+const scenes = (window.MURAL_LIST || drawnPictures()).map(item => ({ ...item }));
+function load(index, then) {
+  const item = scenes[index];
+  if (item.pic) return queueMicrotask(then);                          // after the page script has finished setting up
+  item.then = then;
+  if (item.loading) return;
+  item.loading = true;
+  const tag = document.createElement('script');
+  tag.src = 'pictures/' + item.id + '.js';
+  document.head.append(tag);
+}
+window.MURAL_PICTURE = (id, data) => {
+  const item = scenes.find(s => s.id === id), img = new Image();
+  img.onload = () => { item.pic = wall.picture(img, { crop: item.crop }); item.then(); };
+  img.src = data;
+};
+let current = 0;                                                      // the picture last asked for, so stepping works while one is still loading
+function goTo(index) {
+  if (!scenes[index]) return;
+  current = index;
+  load(index, () => { wall.show(scenes[index].pic); markPicked(); });
+}
+wall.onshow = () => markPicked();
+
+if (scenes.length) load(0, () => {                                    // the wall opens on the first picture, already formed
+  wall.show(scenes[0].pic, { instant: true });
+  stats.firstPictureMs = performance.now();
+  const hash = location.hash, test = hash.match(/decay=([\d.]+)/), lk = hash.match(/look=(-?[\d.]+),(-?[\d.]+)/), mid = hash.match(/next=([\d.]+)/);
+  if (test) wall.debug.decay(+test[1]);                               // #decay=0.7 opens part-decayed, for checking the flow
+  if (lk) wall.debug.look(+lk[1], +lk[2]);                            // #look=1,0 leans the view fully right
+  if (/fill/.test(hash)) { wall.debug.fill(); showZoom(); }           // #fill opens filling the screen
+  if (/how/.test(hash)) showHow(true);                                // #how opens the explanation
+  if (/pick/.test(hash)) pickBtn.click();                             // #pick opens the chooser
+  if (mid) { wall.debug.freezeAt(+mid[1]); goTo(+(hash.match(/to=(\d+)/) || [0, 1])[1]); }   // #next=0.5&to=3 opens frozen half-way to picture 3
+});
+
+// ---------- picture chooser ----------
+// buttons are icons; the name of each is its tooltip and its label for screen readers
+const ICON = {
+  grid: '<rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/>',
+  shrink: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
+  expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+};
+function face(btn, icon, name, on = false) {
+  btn.innerHTML = `<svg viewBox="0 0 24 24">${ICON[icon]}</svg>`;
+  btn.title = name; btn.setAttribute('aria-label', name);
+  btn.classList.toggle('on', on);
+}
+const picker = document.getElementById('picker'), pickBtn = document.getElementById('pick');
+function fillPicker() {
+  picker.textContent = '';
+  scenes.forEach((s, i) => {
+    const b = document.createElement('button'), t = new Image();
+    t.src = s.thumb; t.alt = '';
+    b.append(t, s.name);
+    b.dataset.i = i;
+    b.onclick = () => { goTo(i); markPicked(i); };
+    picker.append(b);
+  });
+  markPicked();
+}
+function markPicked(i = scenes.findIndex(s => s.pic && s.pic === wall.target)) {
+  for (const b of picker.children) b.classList.toggle('on', +b.dataset.i === i);
+}
+pickBtn.onclick = () => {
+  picker.hidden = !picker.hidden;
+  face(pickBtn, 'grid', picker.hidden ? 'Choose picture' : 'Hide pictures', !picker.hidden);
+  if (!picker.hidden) fillPicker();
+};
+
+function useImage(file) {
+  if (!file || !file.type.startsWith('image/')) return;
+  const img = new Image(), url = URL.createObjectURL(file);
+  img.onload = () => {
+    const pic = wall.picture(img), small = document.createElement('canvas');
+    small.width = Math.round(168 * pic.asp); small.height = 168;
+    small.getContext('2d').drawImage(pic.src, 0, 0, small.width, small.height);
+    scenes.push({ name: file.name.replace(/\.[^.]+$/, ''), label: 'Your image', thumb: small.toDataURL('image/jpeg', 0.72), pic });
+    URL.revokeObjectURL(url);
+    if (!picker.hidden) fillPicker();
+    goTo(scenes.length - 1);
+  };
+  img.src = url;
+}
+
+// "How it is built" opens over the wall; the page inside is loaded the first time only
+const how = document.getElementById('how'), howFrame = document.getElementById('howFrame'), infoBtn = document.getElementById('info');
+function showHow(open) {
+  if (open && !howFrame.src) howFrame.src = 'how-it-works.html#embed';
+  how.hidden = !open;
+  (open ? document.getElementById('howClose') : infoBtn).focus();
+}
+infoBtn.onclick = () => showHow(true);
+document.getElementById('howClose').onclick = () => showHow(false);
+how.addEventListener('pointerdown', e => { if (e.target === how) showHow(false); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && !how.hidden) showHow(false); });
+
+// ---------- previous / next, buttons and arrow keys ----------
+function step(by) { if (scenes.length > 1) goTo((current + by + scenes.length) % scenes.length); }
+document.getElementById('prev').onclick = () => step(-1);
+document.getElementById('next').onclick = () => step(1);
+addEventListener('keydown', e => {
+  if (!how.hidden || e.altKey || e.metaKey || e.ctrlKey) return;
+  if (e.key === 'ArrowLeft') step(-1);
+  else if (e.key === 'ArrowRight') step(1);
+});
+addEventListener('message', e => { if (e.data === 'close-how' && e.source === howFrame.contentWindow) showHow(false); });
+const zoomBtn = document.getElementById('zoom');
+function showZoom() { face(zoomBtn, wall.whole ? 'expand' : 'shrink', wall.whole ? 'Fill the screen' : 'Show whole picture'); }
+zoomBtn.onclick = () => { wall.whole = !wall.whole; showZoom(); };
+showZoom(); face(pickBtn, 'grid', 'Choose picture');
+document.getElementById('file').onchange = e => useImage(e.target.files[0]);
+addEventListener('dragover', e => e.preventDefault());
+addEventListener('drop', e => { e.preventDefault(); useImage(e.dataTransfer.files[0]); });
+})();
+</script>
+</body>
+</html>

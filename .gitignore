@@ -1,0 +1,5 @@
+# Pictures and clips you add yourself stay on your machine (pictures/list.js and pictures/<id>.js, reference/*.mp4).
+pictures/
+reference/
+art/
+.DS_Store
