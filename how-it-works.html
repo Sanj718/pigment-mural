@@ -51,11 +51,8 @@
   th { color: var(--dim); font-weight: normal; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
   td:first-child { color: var(--strong); white-space: nowrap; }
   .try { color: var(--gold); }
-  .tldr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px 6px; margin: 18px 0 28px; }
-  .tldr h2 { font-size: 15px; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); margin: 0 0 10px; }
-  .tldr h3 { font-size: 16px; font-weight: normal; color: var(--strong); margin: 14px 0 4px; }
-  .tldr ul { margin: 0 0 10px; padding-left: 20px; }
-  .tldr li { margin: 0 0 4px; }
+  .tldr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 18px 0 28px; color: var(--strong); }
+  .tldr b { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .15em; color: var(--gold); margin-right: 8px; }
   .eg { border-left: 3px solid var(--gold); background: var(--panel); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 14px; }
   .eg b { color: var(--strong); }
   @media (max-width: 520px) { td:first-child { white-space: normal; } }
@@ -64,26 +61,7 @@
 <body>
 <main>
 <h1>How the pigment mural is built</h1>
-<section class="tldr" aria-labelledby="tldr">
-  <h2 id="tldr">TL;DR</h2>
-  <h3>The idea 🎨</h3>
-  <ul>
-    <li>The picture is made of 650,000 tiny dots of colour. Think coloured sand.</li>
-    <li>Every dot knows just one thing: its home spot in the picture.</li>
-  </ul>
-  <h3>How it moves 🌊</h3>
-  <ul>
-    <li>An invisible river swirls slowly over the wall and pushes the dots around, so the picture melts a little.</li>
-    <li>Your mouse calms the river where it goes, and the dots go back home.</li>
-    <li>New picture? The same dots fly over to their homes in the new one.</li>
-  </ul>
-  <h3>The tech 🛠️</h3>
-  <ul>
-    <li>The graphics card moves all the dots at once, 60 times a second.</li>
-    <li>Tiny programs that run on the graphics card (shaders, with WebGL 2) do the work. No libraries.</li>
-    <li>Nothing is saved between frames: each frame, every dot starts at home and asks the river where to go.</li>
-  </ul>
-</section>
+<p class="tldr"><b>TL;DR</b> The picture is 650,000 tiny dots that each know their home spot, an invisible river pushes them around, your mouse calms it, and the graphics card works out where every dot is, from scratch, 60 times a second.</p>
 <p class="lead">The wall is not a video. It is a picture made of 650,000 tiny dots of colour, and the computer moves every dot a little, sixty times a second.</p>
 <p>It is a fan re-creation of the Mural of Souls from the series <i>Foundation</i>: a wall of living pigment that slowly falls apart unless someone tends it.</p>
 <p>That is the whole trick. The rest of this page takes it apart into six small ideas. Each one starts with something you already know from everyday life, then says how the mural does the same thing. You do not need to know anything about programming.<span id="back"> <a href="index.html">Open the mural</a>.</span></p>
