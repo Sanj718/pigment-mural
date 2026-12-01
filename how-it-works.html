@@ -24,43 +24,61 @@
 <script type="application/ld+json">{"@context": "https://schema.org", "@graph": [{"@type": "TechArticle", "@id": "https://sanjar.dev/tinkering/mural/how-it-works.html#article", "headline": "How the pigment mural is built", "description": "How the Pigment Mural works, without code: a painting as 650,000 grains, curl-noise flow, sharp edges while drifting, decay, and morphing between paintings.", "url": "https://sanjar.dev/tinkering/mural/how-it-works.html", "image": "https://sanjar.dev/tinkering/mural/cover.jpg", "datePublished": "2026-12-01", "inLanguage": "en", "author": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "publisher": {"@type": "Person", "@id": "https://sanjar.dev/#person", "name": "Sanjar Sobirjonov", "url": "https://sanjar.dev/"}, "about": {"@id": "https://sanjar.dev/tinkering/mural/#work"}, "keywords": "WebGL 2, particles, curl noise, generative art, creative coding, shaders"}, {"@type": "BreadcrumbList", "itemListElement": [{"@type": "ListItem", "position": 1, "name": "Sanjar Sobirjonov", "item": "https://sanjar.dev/"}, {"@type": "ListItem", "position": 2, "name": "Tinkering", "item": "https://sanjar.dev/tinkering/"}, {"@type": "ListItem", "position": 3, "name": "Pigment Mural", "item": "https://sanjar.dev/tinkering/mural/"}, {"@type": "ListItem", "position": 4, "name": "How it is built", "item": "https://sanjar.dev/tinkering/mural/how-it-works.html"}]}]}</script>
 <!-- /seo -->
 <style>
-  :root { --bg: #0d0b0a; --panel: #17130f; --line: rgba(232,220,192,.18); --text: #d8ccb2; --strong: #f1e7cf; --gold: #d9a441; --dim: #a39880; }
+  /* The site's tokens (sanjar.dev): dark by default, light when the site or the system says so. */
+  :root { --ink: #0a0a0b; --panel: #111113; --line: #222226; --fg: #ededee; --text: rgba(237,237,238,.85); --mute: #8a8a93; --accent: #a3e635; color-scheme: dark; }
+  :root[data-theme="light"] { --ink: #fafaf9; --panel: #ffffff; --line: #e4e4e7; --fg: #18181b; --text: rgba(24,24,27,.85); --mute: #62626c; --accent: #4d7c0f; color-scheme: light; }
   * { box-sizing: border-box; }
-  body { margin: 0; background: var(--bg); color: var(--text); font: 17px/1.6 Georgia, "Times New Roman", serif; }
-  main { max-width: 760px; margin: 0 auto; padding: 48px 20px 96px; }
-  h1 { font-size: 34px; line-height: 1.15; color: var(--strong); margin: 0 0 12px; font-weight: normal; }
-  h2 { font-size: 23px; color: var(--strong); margin: 56px 0 10px; font-weight: normal; }
-  h2 span { color: var(--gold); margin-right: 10px; }
-  p { margin: 0 0 14px; }
-  .lead { font-size: 19px; color: var(--strong); }
-  a { color: var(--gold); }
-  code { font: 14px/1.4 ui-monospace, Menlo, monospace; background: var(--panel); padding: 1px 5px; border-radius: 4px; color: var(--strong); }
-  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; overflow-x: auto; margin: 0 0 14px; }
-  pre code { background: none; padding: 0; font-size: 13.5px; line-height: 1.55; }
-  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin: 18px 0 8px; }
-  .demo canvas { display: block; width: 100%; height: auto; border-radius: 6px; background: #120e0d; touch-action: none; cursor: crosshair; }
-  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin-top: 12px; font-size: 14px; color: var(--strong); }
+  body { margin: 0; background: var(--ink); color: var(--text); font: 17px/1.65 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; -webkit-font-smoothing: antialiased; }
+  ::selection { background: var(--accent); color: var(--ink); }
+  main { max-width: 672px; margin: 0 auto; padding: 40px 20px 96px; }
+  @media (min-width: 640px) { main { padding-top: 64px; } }
+  .crumb { font: 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--mute); text-decoration: none; }
+  .crumb:hover { color: var(--accent); }
+  h1 { font-size: 30px; line-height: 1.15; letter-spacing: -0.02em; color: var(--fg); margin: 24px 0 0; font-weight: 600; }
+  .meta { font: 12px/1.4 ui-monospace, "SF Mono", Menlo, Consolas, monospace; color: var(--mute); margin: 12px 0 0; }
+  h2 { font-size: 18px; letter-spacing: -0.01em; color: var(--fg); margin: 56px 0 12px; font-weight: 600; }
+  h2 span { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; margin-right: 10px; border: 1px solid var(--line); border-radius: 50%;
+    background: var(--panel); color: var(--accent); font: 12px/1 ui-monospace, "SF Mono", Menlo, Consolas, monospace; vertical-align: 2px; }
+  p { margin: 0 0 16px; }
+  b { color: var(--fg); font-weight: 600; }
+  .lead { font-size: 19px; color: var(--fg); }
+  a { color: var(--fg); text-decoration: underline; text-decoration-color: var(--line); text-underline-offset: 3px; transition: color .2s, text-decoration-color .2s; }
+  a:hover { color: var(--accent); text-decoration-color: var(--accent); }
+  code { font: 14px/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: var(--panel); border: 1px solid var(--line); padding: 1px 5px; border-radius: 5px; color: var(--fg); }
+  pre { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 0 0 16px; }
+  pre code { background: none; border: 0; padding: 0; font-size: 13px; line-height: 1.6; }
+  .tldr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px 20px; margin: 32px 0; font-size: 15px; line-height: 1.6; color: var(--text); }
+  .tldr b { font: 12px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .2em; text-transform: uppercase; color: var(--accent); margin-right: 8px; }
+  .demo { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin: 24px 0 10px; }
+  .demo canvas { display: block; width: 100%; height: auto; border-radius: 8px; background: #120e0d; touch-action: none; cursor: crosshair; }
+  .controls { display: flex; flex-wrap: wrap; gap: 10px 18px; align-items: center; margin: 12px 4px 2px; font-size: 14px; color: var(--fg); }
   .controls label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-  .controls input[type=range] { width: 150px; accent-color: var(--gold); }
-  .controls input[type=checkbox] { accent-color: var(--gold); width: 16px; height: 16px; }
-  .controls button { font: inherit; color: var(--strong); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
-  .controls button:hover { border-color: var(--strong); }
-  .note { font-size: 14px; color: var(--dim); margin: 0 0 14px; }
-  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 14px; }
-  th, td { text-align: left; padding: 8px 10px 8px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
-  th { color: var(--dim); font-weight: normal; font-size: 13px; letter-spacing: .05em; text-transform: uppercase; }
-  td:first-child { color: var(--strong); white-space: nowrap; }
-  .try { color: var(--gold); }
-  .tldr { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 14px 18px; margin: 18px 0 28px; color: var(--strong); }
-  .tldr b { font: 600 12px/1 ui-monospace, Menlo, monospace; letter-spacing: .15em; color: var(--gold); margin-right: 8px; }
-  .eg { border-left: 3px solid var(--gold); background: var(--panel); border-radius: 0 8px 8px 0; padding: 12px 16px; margin: 0 0 14px; }
-  .eg b { color: var(--strong); }
-  @media (max-width: 520px) { td:first-child { white-space: normal; } }
+  .controls input[type=range] { width: 150px; accent-color: var(--accent); }
+  .controls input[type=checkbox] { accent-color: var(--accent); width: 16px; height: 16px; }
+  .controls button { font: inherit; color: var(--fg); background: none; border: 1px solid var(--line); border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+  .controls button:hover { border-color: var(--accent); color: var(--accent); }
+  .note { font-size: 14px; color: var(--mute); margin: 0 0 16px; }
+  .try { font-size: 15px; color: var(--accent); }
+  .eg { border: 1px solid var(--line); border-left: 3px solid var(--accent); background: var(--panel); border-radius: 0 10px 10px 0; padding: 12px 16px; margin: 0 0 16px; font-size: 16px; }
+  table { width: 100%; border-collapse: collapse; font-size: 15px; margin: 6px 0 16px; }
+  th, td { text-align: left; padding: 9px 10px 9px 0; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { color: var(--mute); font: 12px/1.4 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing: .12em; text-transform: uppercase; }
+  td:first-child { color: var(--fg); white-space: nowrap; }
+  footer { margin-top: 64px; padding-top: 28px; border-top: 1px solid var(--line); display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; }
+  footer .copy { width: 100%; margin-top: 10px; font-size: 12px; color: var(--mute); }
+  @media (max-width: 520px) { td:first-child { white-space: normal; } h1 { font-size: 26px; } }
 </style>
+<script>
+  // Same as the rest of the site: a saved choice wins, otherwise follow the system theme.
+  var saved = null; try { saved = localStorage.getItem('theme') } catch (e) {}
+  if ((saved || (matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark')) === 'light') document.documentElement.dataset.theme = 'light'
+</script>
 </head>
 <body>
 <main>
+<nav id="crumb" aria-label="Breadcrumb"><a class="crumb" href="https://sanjar.dev/tinkering/pigment-mural/">← Pigment Mural</a></nav>
 <h1>How the pigment mural is built</h1>
+<p class="meta">Dec 1, 2026 · WebGL 2 · no libraries</p>
 <p class="tldr"><b>TL;DR</b> The picture is 650,000 tiny dots that each know their home spot, an invisible river pushes them around, your mouse calms it, and the graphics card works out where every dot is, from scratch, 60 times a second.</p>
 <p class="lead">The wall is not a video. It is a picture made of 650,000 tiny dots of colour, and the computer moves every dot a little, sixty times a second.</p>
 <p>It is a fan re-creation of the Mural of Souls from the series <i>Foundation</i>: a wall of living pigment that slowly falls apart unless someone tends it.</p>
@@ -172,6 +190,12 @@
 </table>
 <p class="note">The demos on this page are simplified copies with made-up pictures. The ideas are the same; the real page does them on the graphics card.</p>
 <p class="note">This is a fan project inspired by the Mural of Souls in <i>Foundation</i> (Apple TV+). It is not affiliated with or endorsed by Apple or the makers of the show.</p>
+<footer id="sitefoot">
+  <a href="https://sanjar.dev/tinkering/pigment-mural/">Pigment Mural</a>
+  <a href="https://github.com/Sanj718/pigment-mural">Code on GitHub</a>
+  <a href="https://sanjar.dev/">Sanjar Sobirjonov</a>
+  <p class="copy">© 2026 Sanjar Sobirjonov</p>
+</footer>
 </main>
 
 <script>
@@ -179,6 +203,7 @@
 'use strict';
 if (/embed/.test(location.hash)) {                                  // shown inside the mural: no link back, room for the close button, Esc closes
   document.getElementById('back').remove(); document.querySelector('h1').style.paddingRight = '48px';
+  ['crumb', 'sitefoot'].forEach((id) => document.getElementById(id)?.remove());
   addEventListener('keydown', e => { if (e.key === 'Escape') parent.postMessage('close-how', '*'); });
 }
 const cv = document.getElementById('demo'), g = cv.getContext('2d');
